@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: budexpense
+      POSTGRES_PASSWORD: budexpense
+      POSTGRES_DB: budexpense
+    ports:
+      - "5433:5432"
+    volumes:
+      - budexpense_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budexpense -d budexpense"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgresql://budexpense:budexpense@db:5432/budexpense
+      COOKIE_SECURE: "false"
+
+volumes:
+  budexpense_db:
